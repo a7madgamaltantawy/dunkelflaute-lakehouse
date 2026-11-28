@@ -1,0 +1,34 @@
+# Single source of truth for zone keys.
+# zone        : key used in every silver/gold table
+# eic         : ENTSO-E bidding-zone EIC code (used in API calls)
+# pecd_on     : PECD onshore zone code (PEON / P2ON aggregation)
+# pecd_off    : PECD offshore zone code (PEOF / P2OF aggregation), null if no offshore
+# Verify the PECD codes against the column headers of your downloaded CSV files:
+# naming differs between the ERAA2025 (PEON/PEOF) and ERAA2026 (P2ON/P2OF) aggregations.
+
+reference_year: 2025          # load and installed capacity are taken from this year
+climate_years: [1980, 2024]   # inclusive range used in v1 (PECD historical starts in 1950)
+pecd_aggregation: PEON        # or P2ON for the ERAA2026 zones
+
+event_rule:
+  window_hours: 24            # rolling mean window
+  threshold_share: 0.5        # below 50% of the zone's all-year mean
+  min_hours: 48               # minimum event duration
+
+zones:
+  - {zone: DE_LU, eic: "10Y1001A1001A82H", pecd_on: DE00, pecd_off: DEOF}
+  - {zone: FR,    eic: "10YFR-RTE------C", pecd_on: FR00, pecd_off: FROF}
+  - {zone: NL,    eic: "10YNL----------L", pecd_on: NL00, pecd_off: NLOF}
+  - {zone: BE,    eic: "10YBE----------2", pecd_on: BE00, pecd_off: BEOF}
+  - {zone: PL,    eic: "10YPL-AREA-----S", pecd_on: PL00, pecd_off: PLOF}
+  - {zone: ES,    eic: "10YES-REE------0", pecd_on: ES00, pecd_off: null}
+  - {zone: PT,    eic: "10YPT-REN------W", pecd_on: PT00, pecd_off: null}
+  - {zone: IT_NORD, eic: "10Y1001A1001A73I", pecd_on: ITN1, pecd_off: null}
+  - {zone: GR,    eic: "10YGR-HTSO-----Y", pecd_on: GR00, pecd_off: null}
+  - {zone: DK1,   eic: "10YDK-1--------W", pecd_on: DKW1, pecd_off: DKOF}
+
+# ENTSO-E production types used for installed capacity (A68) and generation (A75)
+psr_types:
+  B16: solar
+  B18: wind_offshore
+  B19: wind_onshore
