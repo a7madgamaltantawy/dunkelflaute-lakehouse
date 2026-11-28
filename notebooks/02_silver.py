@@ -139,13 +139,17 @@ if spark.catalog.tableExists(f"{catalog}.silver.entsoe_load"):
     if last is not None:
         raw = raw.filter(F.col("_ingested_at") > F.lit(last))
 
-# a re-fetched month exists twice in bronze: parse only the newest copy of each file
-w_file = Window.partitionBy("dataset", "zone", "month").orderBy(F.desc("_ingested_at"))
+# a re-fetched file exists twice in bronze: parse only the newest copy of each file
+w_file = Window.partitionBy("dataset", "zone", "period").orderBy(F.desc("_ingested_at"))
 raw = raw.withColumn("_rn", F.row_number().over(w_file)).filter("_rn = 1")
 
 points = (raw.select("xml", "dataset", "zone", "_ingested_at")
              .mapInPandas(parse_batches, parsed_schema)
              .cache())
+
+# the same timestamp can come from a monthly and a yearly file: keep the newest value per point
+w_point = Window.partitionBy("dataset", "zone", "ts_utc", "psr_type").orderBy(F.desc("_ingested_at"))
+points = points.withColumn("_rn", F.row_number().over(w_point)).filter("_rn = 1").drop("_rn")
 
 psr = F.create_map(*[x for k, v in cfg["psr_types"].items() for x in (F.lit(k), F.lit(v))])
 hourly = (points.withColumn("ts_utc", F.date_trunc("hour", "ts_utc"))

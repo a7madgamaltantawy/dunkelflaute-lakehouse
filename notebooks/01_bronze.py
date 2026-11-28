@@ -72,10 +72,10 @@ q = (spark.readStream.format("cloudFiles")
          F.col("_metadata.file_path").alias("_source_file"),
          F.col("_metadata.file_modification_time").alias("_file_modified"),
      )
-     # path: .../entsoe/<dataset>/<ZONE>_<YYYYMM>.xml
+     # path: .../entsoe/<dataset>/<ZONE>_<YYYY>.xml (yearly) or <ZONE>_<YYYYMM>.xml (monthly, older files)
      .withColumn("dataset", F.element_at(F.split("_source_file", "/"), -2))
-     .withColumn("zone", F.regexp_extract("_source_file", r"/([A-Z0-9_]+)_\d{6}\.xml$", 1))
-     .withColumn("month", F.regexp_extract("_source_file", r"_(\d{6})\.xml$", 1))
+     .withColumn("zone", F.regexp_extract("_source_file", r"/([A-Z0-9_]+?)_\d{4}(?:\d{2})?\.xml$", 1))
+     .withColumn("period", F.regexp_extract("_source_file", r"_(\d{4}(?:\d{2})?)\.xml$", 1))
      .withColumn("_ingested_at", F.current_timestamp())
      .writeStream
      .option("checkpointLocation", f"{ckpt}/bronze_entsoe")
