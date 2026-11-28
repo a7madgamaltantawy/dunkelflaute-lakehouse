@@ -49,15 +49,24 @@ def fetch(session: requests.Session, token: str, params: dict, start: date, end:
         "periodEnd": end.strftime("%Y%m%d0000"),
         **params,
     }
-    for attempt in range(4):
-        r = session.get(API, params=q, timeout=60)
+    last_error = None
+    for attempt in range(6):
+        try:
+            r = session.get(API, params=q, timeout=(15, 180))
+        except (requests.Timeout, requests.ConnectionError) as e:
+            # ENTSO-E is sometimes slow or drops connections: wait and retry
+            last_error = e
+            wait = min(2 ** attempt * 10, 300)
+            print(f"  timeout/connection error, retrying in {wait}s ({attempt + 1}/6)")
+            time.sleep(wait)
+            continue
         if r.status_code == 429 or r.status_code >= 500:
-            time.sleep(2 ** attempt * 5)
+            last_error = requests.HTTPError(f"HTTP {r.status_code}")
+            time.sleep(min(2 ** attempt * 10, 300))
             continue
         r.raise_for_status()
         return r.text
-    r.raise_for_status()
-    return r.text
+    raise RuntimeError(f"ENTSO-E request failed after 6 attempts: {last_error}")
 
 
 def main() -> None:
@@ -77,6 +86,7 @@ def main() -> None:
 
     session = requests.Session()
     last_month = args.end.replace(day=1)
+    failed = []
     for z in cfg["zones"]:
         for ds in args.datasets:
             folder = OUT / ds
@@ -85,10 +95,20 @@ def main() -> None:
                 target = folder / f"{z['zone']}_{m0:%Y%m}.xml"
                 if target.exists() and m0 < last_month:
                     continue
-                xml = fetch(session, token, DATASETS[ds](z["eic"]), m0, m1)
+                try:
+                    xml = fetch(session, token, DATASETS[ds](z["eic"]), m0, m1)
+                except Exception as e:  # one bad month must not stop the whole run
+                    failed.append(target.name)
+                    print(f"FAILED {ds}/{target.name}: {e}")
+                    continue
                 target.write_text(xml, encoding="utf-8")
                 print(f"saved {target.relative_to(ROOT)}")
                 time.sleep(0.5)  # stay well under the API rate limit
+    if failed:
+        print(f"\n{len(failed)} file(s) failed; run the same command again to retry only those:")
+        print("  " + ", ".join(failed[:20]) + (" ..." if len(failed) > 20 else ""))
+    else:
+        print("\nAll requested files are saved.")
 
 
 if __name__ == "__main__":
