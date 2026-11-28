@@ -1,0 +1,24 @@
+# Daily: download new ENTSO-E data and push it to the Databricks volume
+# before the Databricks job runs at 06:15 Europe/Berlin.
+# Repo secrets needed: ENTSOE_TOKEN, DATABRICKS_HOST, DATABRICKS_TOKEN
+name: fetch-entsoe
+on:
+  schedule:
+    - cron: "30 3 * * *"   # 03:30 UTC
+  workflow_dispatch:
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: pip install -r requirements.txt
+      - name: Fetch last 7 days (overlap catches revisions)
+        env: {ENTSOE_TOKEN: "${{ secrets.ENTSOE_TOKEN }}"}
+        run: python fetch/entsoe_fetch.py --days 7
+      - name: Upload to volume
+        env:
+          DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+          DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+        run: python fetch/upload_to_volume.py
