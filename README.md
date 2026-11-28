@@ -35,6 +35,7 @@ Details, orchestration and the table model: [docs/architecture.md](docs/architec
 
 | Doc | What it covers |
 | --- | --- |
+| [Data sources](docs/data-sources.md) | ENTSO-E API and Copernicus PECD explained: requests, formats, limits, gotchas |
 | [Getting started](docs/getting-started.md) | Accounts, keys, local setup, first run |
 | [Architecture](docs/architecture.md) | Data flow, orchestration, table model, Unity Catalog layout |
 | [Pipeline, step by step](docs/pipeline.md) | Every layer: code, tables, logic, how to check it worked |
@@ -59,6 +60,7 @@ releases and ENTSO-E revisions auditable, and Unity Catalog lineage traces every
 | `notebooks/` | `00_setup` · `01_bronze` · `02_silver` · `03_gold` · `04_dq_checks` |
 | `dashboards/queries.sql` | Dataset queries for every dashboard widget |
 | `databricks.yml` | Asset Bundle: the scheduled job |
+| `explore/` | `quicklook.py`: coverage and value summary of downloaded ENTSO-E data |
 | `tests/` | pytest with XML fixtures and synthetic event series |
 | `docs/` | Documentation, explainer video and its source script |
 
