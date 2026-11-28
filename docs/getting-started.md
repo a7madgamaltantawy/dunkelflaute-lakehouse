@@ -33,7 +33,7 @@ grep -L "price.amount" data/landing/entsoe/price/*.xml   # prints nothing = all 
 ## 4 · Full download
 
 ```bash
-python fetch/entsoe_fetch.py --start 2015-01-01   # ~1 h or more; re-run if interrupted
+python fetch/entsoe_fetch.py --start 2015-01-01   # ~480 yearly requests; re-run to retry failures
 python fetch/pecd_fetch.py                         # after editing BASE_REQUEST
 python fetch/upload_to_volume.py
 ```

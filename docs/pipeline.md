@@ -8,10 +8,14 @@ Each step lists what it does, where the code is, what it writes, and how to chec
 | --- | --- |
 | Code | `fetch/entsoe_fetch.py`, `fetch/pecd_fetch.py`, `fetch/upload_to_volume.py` |
 | Input | ENTSO-E REST API (token in `.env`), Copernicus CDS API (key in `~/.cdsapirc`) |
-| Output | `data/landing/entsoe/<dataset>/<ZONE>_<YYYYMM>.xml`, `data/landing/pecd/<tech>/<year>.zip`, then the volume `/Volumes/energy/raw/landing/` |
+| Output | `data/landing/entsoe/<dataset>/<ZONE>_<YYYY>.xml`, `data/landing/pecd/<tech>/<year>.zip`, then the volume `/Volumes/energy/raw/landing/` |
 
-- ENTSO-E is requested per zone × dataset × month (`A65` load, `A44` prices, `A68` capacity, `A75` generation).
-  Saved months are skipped, except the current month, which is re-fetched to pick up revisions.
+- ENTSO-E is requested per zone × dataset × **year** (`A65` load, `A44` prices, `A68` capacity, `A75` generation),
+  the largest window the API allows: about 480 requests for 10 zones since 2015 instead of about 5,700 monthly ones.
+  Finished years are skipped (also when they exist as 12 monthly files from an earlier run); the current year
+  is re-fetched to pick up revisions.
+- Slow or dropped responses are retried up to 6 times with growing waits; a year that still fails is listed
+  at the end and fetched on the next run.
 - PECD requests are copied from the CDS download form ("Show API request code") into `BASE_REQUEST`.
 - The upload script expands PECD zips into CSV and uploads only new or changed files.
 
@@ -24,14 +28,15 @@ Auto Loader with `trigger(availableNow=True)` reads files it has not seen before
 | Table | Content |
 | --- | --- |
 | `bronze.pecd_wind_onshore`, `_wind_offshore`, `_solar`, `_t2m` | PECD CSV rows, all columns as string, `_source_file`, `_ingested_at` |
-| `bronze.entsoe_raw` | one row per XML file: `xml`, `dataset`, `zone`, `month`, `_ingested_at` |
+| `bronze.entsoe_raw` | one row per XML file: `xml`, `dataset`, `zone`, `period` (year or month), `_ingested_at` |
 
 **Check:** the last cell shows file counts per dataset.
 
 ## Step 2 · Silver (`notebooks/02_silver.py`)
 
 - PECD: unpivot zone columns, map codes to `zone`, drop 29 Feb, add `climate_year` and `hour_of_year`.
-- ENTSO-E: keep the newest copy of each file, parse XML with `dunkelflaute.entsoe_xml`, average to hourly,
+- ENTSO-E: keep the newest copy of each file, parse XML with `dunkelflaute.entsoe_xml`, keep the newest value
+  per timestamp (yearly and older monthly files may overlap), average to hourly,
   map production types (`B16` solar, `B18` offshore, `B19` onshore).
 - Only bronze rows newer than the last processed `_ingested_at` are read; writes use `MERGE`.
 
