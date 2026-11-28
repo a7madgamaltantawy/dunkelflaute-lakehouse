@@ -31,11 +31,34 @@ flowchart LR
 
 Details, orchestration and the table model: [docs/architecture.md](docs/architecture.md).
 
+## Explore the data
+
+The project uses two open datasets. **ENTSO-E** describes the real power system: hourly load, generation
+by technology, installed capacity and day-ahead prices for every European bidding zone. **PECD** (Copernicus)
+describes the weather in energy terms: how much of its capacity a wind or solar plant would produce in
+every hour of 45 past weather years. How to access and query both: [docs/data-sources.md](docs/data-sources.md).
+
+You can explore the ENTSO-E data on a laptop before running any pipeline. Each command answers one
+question and saves a chart to `explore/figures/`:
+
+```bash
+python explore/explore.py coverage                # which zones and months are available
+python explore/explore.py profile  --zone FR      # when demand is high: hour of day x month
+python explore/explore.py prices   --zone DE_LU   # price spread and negative-price hours per year
+python explore/explore.py duration                # price duration curves, all zones
+python explore/explore.py mix      --zone ES      # monthly generation by technology
+python explore/explore.py residual --zone DE_LU   # price vs load minus wind and solar
+python explore/explore.py lulls    --zone DE_LU   # the longest real low wind-and-solar periods
+```
+
+What each chart shows and how to read it: [docs/exploration.md](docs/exploration.md).
+
 ## Documentation
 
 | Doc | What it covers |
 | --- | --- |
 | [Data sources](docs/data-sources.md) | ENTSO-E API and Copernicus PECD explained: requests, formats, limits, gotchas |
+| [Exploring the data](docs/exploration.md) | Commands and charts to analyse the data, and how to read them |
 | [Getting started](docs/getting-started.md) | Accounts, keys, local setup, first run |
 | [Architecture](docs/architecture.md) | Data flow, orchestration, table model, Unity Catalog layout |
 | [Pipeline, step by step](docs/pipeline.md) | Every layer: code, tables, logic, how to check it worked |
@@ -60,7 +83,7 @@ releases and ENTSO-E revisions auditable, and Unity Catalog lineage traces every
 | `notebooks/` | `00_setup` · `01_bronze` · `02_silver` · `03_gold` · `04_dq_checks` |
 | `dashboards/queries.sql` | Dataset queries for every dashboard widget |
 | `databricks.yml` | Asset Bundle: the scheduled job |
-| `explore/` | `quicklook.py`: coverage and value summary of downloaded ENTSO-E data |
+| `explore/` | `explore.py`: one command per analysis with charts; `quicklook.py`: text summary per dataset |
 | `tests/` | pytest with XML fixtures and synthetic event series |
 | `docs/` | Documentation, explainer video and its source script |
 
