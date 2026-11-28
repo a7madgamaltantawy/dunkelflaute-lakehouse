@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<GL_MarketDocument xmlns="urn:iec62325.351:tc57wg16:451-6:generationloaddocument:3:0">
+  <type>A68</type>
+  <TimeSeries>
+    <MktPSRType><psrType>B19</psrType></MktPSRType>
+    <Period>
+      <timeInterval><start>2024-12-31T23:00Z</start><end>2025-12-31T23:00Z</end></timeInterval>
+      <resolution>P1Y</resolution>
+      <Point><position>1</position><quantity>7400</quantity></Point>
+    </Period>
+  </TimeSeries>
+  <TimeSeries>
+    <MktPSRType><psrType>B16</psrType></MktPSRType>
+    <Period>
+      <timeInterval><start>2024-12-31T23:00Z</start><end>2025-12-31T23:00Z</end></timeInterval>
+      <resolution>P1Y</resolution>
+      <Point><position>1</position><quantity>27000</quantity></Point>
+    </Period>
+  </TimeSeries>
+</GL_MarketDocument>
