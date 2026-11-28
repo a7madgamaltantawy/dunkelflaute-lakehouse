@@ -1,0 +1,7 @@
+# local fetch + tests (Databricks provides Spark itself)
+requests>=2.31
+pyyaml>=6.0
+python-dotenv>=1.0
+cdsapi>=0.7.4
+databricks-sdk>=0.30
+pytest>=8.0
